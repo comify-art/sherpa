@@ -27,7 +27,8 @@ sherpa/
 ├── llms.txt                 # AI-discoverable index of docs & skills
 ├── docs/
 │   ├── guides/
-│   │   └── workspace-adoption.md    # Multi-repo adoption & staged migration
+│   │   ├── publishing-and-dev-setup.md # Dev, packaging & npm OIDC publish setup
+│   │   └── workspace-adoption.md       # Multi-repo adoption & staged migration
 │   ├── internal/
 │   │   └── todo-sherpa.md           # Build queue (S1 to S7)
 │   └── specs/

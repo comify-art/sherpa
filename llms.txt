@@ -8,6 +8,7 @@
 - [docs/specs/prd-sherpa.md](./docs/specs/prd-sherpa.md): Full platform PRD, CLI surface, TypeScript data model, and packaging notes.
 - [docs/specs/prd-sherpa-extensions.md](./docs/specs/prd-sherpa-extensions.md): Spec for adding new vertical tools/extensions to Sherpa.
 - [docs/guides/workspace-adoption.md](./docs/guides/workspace-adoption.md): Multi-repo workspace adoption and staged migration guide.
+- [docs/guides/publishing-and-dev-setup.md](./docs/guides/publishing-and-dev-setup.md): Local dev, `package.json`, GitHub branch protection, and npm OIDC publishing setup.
 - [docs/internal/todo-sherpa.md](./docs/internal/todo-sherpa.md): Ordered build queue (S1 to S7) for standing up Sherpa.
 - [samples/sherpa.config.json](./samples/sherpa.config.json): Example project configuration.
 - [samples/walks/phase-1-auth.md](./samples/walks/phase-1-auth.md): Example phase walk file.
