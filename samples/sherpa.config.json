@@ -1,0 +1,26 @@
+{
+  "project": "example-app",
+  "walks": {
+    "dir": "./samples/walks",
+    "setup": "./samples/walks/setup.md",
+    "roundsDir": "./samples/walks/rounds",
+    "linkCommand": "echo https://example.test/magic-link?role=",
+    "environments": {
+      "local": {
+        "app": "http://localhost:5173",
+        "owner": "owner@example.test",
+        "member": "member@example.test"
+      },
+      "staging": {
+        "app": "https://staging.example.test",
+        "owner": "staging-owner@example.test",
+        "member": "staging-member@example.test"
+      }
+    }
+  },
+  "prose": {
+    "paths": ["./samples/walks"],
+    "maxProceduralWords": 20,
+    "maxDescriptiveWords": 25
+  }
+}

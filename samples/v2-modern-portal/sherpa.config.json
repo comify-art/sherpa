@@ -1,0 +1,22 @@
+{
+  "project": "v2-modern-portal",
+  "source": "https://github.com/comify-art/thuli/tree/main/samples/v2-modern-portal",
+  "walks": {
+    "dir": "./samples/v2-modern-portal/walks",
+    "setup": "./samples/v2-modern-portal/walks/setup.md",
+    "roundsDir": "./samples/v2-modern-portal/walks/rounds",
+    "environments": {
+      "local": {
+        "app": "http://localhost:5173"
+      },
+      "staging": {
+        "app": "https://staging.example.test"
+      }
+    }
+  },
+  "prose": {
+    "paths": ["./samples/v2-modern-portal/walks"],
+    "maxProceduralWords": 20,
+    "maxDescriptiveWords": 25
+  }
+}

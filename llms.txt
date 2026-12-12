@@ -1,0 +1,15 @@
+# Sherpa (`sherpa`)
+
+> Composable TypeScript/Node.js CLI framework, local history store, and runner platform for procedure-driven workflows (browser walks, Playwright suites, and AI agent evals). Apache-2.0 licensed.
+
+## Core Docs
+- [README.md](./README.md): Overview, rationale, naming, and repository layout.
+- [AGENTS.md](./AGENTS.md): Agent instructions, layout, and engineering rules.
+- [docs/specs/prd-sherpa.md](./docs/specs/prd-sherpa.md): Full platform PRD, CLI surface, TypeScript data model, and packaging notes.
+- [docs/specs/prd-sherpa-extensions.md](./docs/specs/prd-sherpa-extensions.md): Spec for adding new vertical tools/extensions to Sherpa.
+- [docs/guides/workspace-adoption.md](./docs/guides/workspace-adoption.md): Multi-repo workspace adoption and staged migration guide.
+- [docs/internal/todo-sherpa.md](./docs/internal/todo-sherpa.md): Ordered build queue (S1 to S7) for standing up Sherpa.
+- [samples/sherpa.config.json](./samples/sherpa.config.json): Example project configuration.
+- [samples/walks/phase-1-auth.md](./samples/walks/phase-1-auth.md): Example phase walk file.
+- [samples/v2-modern-portal/README.md](./samples/v2-modern-portal/README.md): Sample walks, config, and usage guide for `comify-art/thuli` `v2-modern-portal`.
+- [skills/sherpa-walks/SKILL.md](./skills/sherpa-walks/SKILL.md): Portable skill for AI agents running or checking browser walks with `sherpa`.
