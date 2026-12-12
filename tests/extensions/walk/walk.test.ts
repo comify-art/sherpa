@@ -142,6 +142,49 @@ describe("walk parse & lint", () => {
       true
     );
   });
+
+  it("parses phase number from prefixed H1 headings and filename fallback", () => {
+    const prefixed = `# Project walks, phase 3 — Staff — \`project-walks-3-staff.md\`
+
+**Walks:** W21
+
+## W21 — Profile (\`account\`)
+
+**Persons:** Owner (window A).
+**Needs:** Seeded profile.
+**Leaves:** Profile restored.
+
+1. **Load Profile**
+   1. Open Account.
+   **Expect:** Five sections show.
+
+**Gate:**
+1. Profile loads cleanly.
+`;
+    const parsedPrefixed = parsePhaseMarkdown(prefixed, "project-walks-3-staff.md");
+    expect(parsedPrefixed.phase.phase).toBe(3);
+    expect(parsedPrefixed.phase.title).toBe("Staff");
+    expect(parsedPrefixed.walks[0].phase).toBe(3);
+
+    const filenameFallback = `# Staff Walks
+
+## W29 — Users (\`account\`)
+
+**Persons:** Owner (window A).
+**Needs:** Seeded store.
+**Leaves:** Clean.
+
+1. **Open Users**
+   1. Open Users.
+   **Expect:** Owner row shows.
+
+**Gate:**
+1. Users loads.
+`;
+    const parsedFallback = parsePhaseMarkdown(filenameFallback, "walks-3-staff.md");
+    expect(parsedFallback.phase.phase).toBe(3);
+    expect(parsedFallback.walks[0].phase).toBe(3);
+  });
 });
 
 describe("round init & gate coverage/stable", () => {

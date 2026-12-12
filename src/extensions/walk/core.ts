@@ -246,11 +246,24 @@ export function parsePhaseMarkdown(
     const trimmed = line.trim();
 
     if (!currentWalk) {
-      const phaseMatch = /^#\s+Phase\s+(\d+)\s*[—–-]\s*(.+)$/.exec(trimmed);
-      if (phaseMatch) {
-        phaseNumber = Number(phaseMatch[1]);
-        phaseTitle = phaseMatch[2].trim();
-        continue;
+      const h1Match = /^#\s+(.+)$/.exec(trimmed);
+      if (h1Match && phaseNumber === 0) {
+        const headingText = h1Match[1].trim();
+        const phaseInHeading = /\bphase\s+(\d+)\b(?:\s*[—–:-]\s*(.+))?$/i.exec(headingText);
+        if (phaseInHeading) {
+          phaseNumber = Number(phaseInHeading[1]);
+          const rawTitle = (phaseInHeading[2] ?? headingText).trim();
+          phaseTitle = rawTitle.replace(/\s*[—–-]\s*`[^`]+`\s*$/, "").trim();
+          continue;
+        }
+        const phaseInFilename = /(?:^|[-_])phase[-_]?(\d+)\b|-(\d+)-/i.exec(
+          path.basename(filePath)
+        );
+        if (phaseInFilename) {
+          phaseNumber = Number(phaseInFilename[1] ?? phaseInFilename[2]);
+          phaseTitle = headingText.replace(/\s*[—–-]\s*`[^`]+`\s*$/, "").trim();
+          continue;
+        }
       }
       const walksMeta = /^\*\*Walks:\*\*\s*(.+)$/i.exec(trimmed);
       if (walksMeta) {
@@ -399,6 +412,8 @@ export function parseWalksFromDirectory(options: {
     }
   }
 
+  const resolvedSetup = candidateSetup ? path.resolve(candidateSetup) : undefined;
+
   const entries = fs
     .readdirSync(dir, { withFileTypes: true })
     .filter(
@@ -406,7 +421,8 @@ export function parseWalksFromDirectory(options: {
         e.isFile() &&
         e.name.endsWith(".md") &&
         e.name.toLowerCase() !== "setup.md" &&
-        e.name.toLowerCase() !== "readme.md"
+        e.name.toLowerCase() !== "readme.md" &&
+        (!resolvedSetup || path.resolve(dir, e.name) !== resolvedSetup)
     )
     .map((e) => path.join(dir, e.name))
     .sort();
