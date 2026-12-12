@@ -17,6 +17,15 @@ This sample demonstrates how to use **Sherpa** to lint, parse, run, and evaluate
 
 ## 2. How to Use Sherpa with `v2-modern-portal`
 
+### Step 0: Build Sherpa
+From the `sherpa/` root (requires Node `>= 22.0.0`):
+```bash
+npm ci
+npm run build
+# Optional: link `sherpa` globally, or run `node dist/sherpa.mjs` directly
+npm link
+```
+
 ### Step 1: Start `v2-modern-portal` locally
 ```bash
 cd path/to/thuli/samples/v2-modern-portal
@@ -25,32 +34,37 @@ npm run dev   # serves http://localhost:5173
 ```
 
 ### Step 2: Lint and inspect the walks
-From the `sherpa/` root:
+From the `sherpa/` root (replace `node dist/sherpa.mjs` with `sherpa` if linked):
 
 ```bash
 # Validate walk structure, metadata, word counts, and Expect/Gate alignment
-sherpa walk lint --config samples/v2-modern-portal/sherpa.config.json
+node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json walk lint
 
 # Export structured Walk[] + PersonRole[] JSON for scripts or AI agents
-sherpa walk parse --config samples/v2-modern-portal/sherpa.config.json --format json
+node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json --format json walk parse
 ```
 
 ### Step 3: Pre-round drift check (AI agent)
-Before starting a round, have an AI agent compare `sherpa walk parse --format json` against `thuli/samples/v2-modern-portal/src/App.tsx` and the running dev server to flag any label or component drift.
+Before starting a round, have an AI agent compare `walk parse --format json` against `thuli/samples/v2-modern-portal/src/App.tsx` and the running dev server to flag any label or component drift.
 
 ### Step 4: Initialize a round
 ```bash
-sherpa round init --config samples/v2-modern-portal/sherpa.config.json --round 1 --env local
+# Preview the generated round log without writing files or .sherpa/
+node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json --dry-run --env local round init --round 1
+
+# Write the round log and record round start in .sherpa/
+node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json --env local round init --round 1
 ```
-This writes `samples/v2-modern-portal/walks/rounds/v2-modern-portal-round-1.md` from `walks/phase-1-portal.md` and records the round start in `@sherpa/store`.
+This writes `samples/v2-modern-portal/walks/rounds/v2-modern-portal-round-1.md` from `walks/phase-1-portal.md` and records the round start in `.sherpa/`.
 
 ### Step 5: Walk, automate stable gates, and run evals
 - **Human walk:** Follow [walks/phase-1-portal.md](./walks/phase-1-portal.md) in the browser and log any failed step as `R1-F<k>`.
-- **Deterministic Playwright tests:** Tag specs with `@W1.1`–`@W5.2` using Sherpa's `browser.newContext()` fixture. Check coverage with:
+- **Deterministic Playwright tests:** Tag specs with `@W1.1`–`@W5.2` using Sherpa's `browser.newContext()` fixture (`@comify.art/sherpa/runners/playwright`). Check coverage and multi-round stability with:
   ```bash
-  sherpa gate coverage --config samples/v2-modern-portal/sherpa.config.json
+  node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json gate coverage
+  node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json gate stable
   ```
-- **Agent execution & eval:** Run non-deterministic steps via Playwright MCP and verify agent verdicts against Round 1 human verdicts:
+- **Agent execution & eval (planned, `S7`):** Run non-deterministic steps via Playwright MCP and verify agent verdicts against Round 1 human verdicts:
   ```bash
   sherpa eval run --config samples/v2-modern-portal/sherpa.config.json --baseline 1
   ```
