@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { formatLocalTimestamp } from "../cli-core/time.js";
 import type {
   FindingRecord,
   RoundRecord,
@@ -56,7 +57,7 @@ export class SherpaStore {
       round: input.round,
       subject: input.subject ?? "walk",
       env: input.env,
-      startedAt: input.startedAt ?? new Date().toISOString(),
+      startedAt: input.startedAt ?? formatLocalTimestamp(),
       walkIds: input.walkIds ?? [],
     };
     this.appendJsonl(this.roundsPath, record);
@@ -66,7 +67,7 @@ export class SherpaStore {
   completeRound(
     round: number,
     subject = "walk",
-    completedAt = new Date().toISOString()
+    completedAt = formatLocalTimestamp()
   ): RoundRecord | undefined {
     const existing = this.listRounds(subject).find((r) => r.round === round);
     if (!existing) {
@@ -102,7 +103,7 @@ export class SherpaStore {
       round: input.round,
       subject: input.subject ?? "walk",
       durationMs: input.durationMs,
-      recordedAt: input.recordedAt ?? new Date().toISOString(),
+      recordedAt: input.recordedAt ?? formatLocalTimestamp(),
     };
     this.appendJsonl(this.verdictsPath, record);
     return record;
@@ -156,7 +157,7 @@ export class SherpaStore {
       summary: input.summary,
       severity: input.severity,
       status: input.status ?? "open",
-      createdAt: input.createdAt ?? new Date().toISOString(),
+      createdAt: input.createdAt ?? formatLocalTimestamp(),
     };
     this.appendJsonl(this.findingsPath, record);
     return record;

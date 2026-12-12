@@ -206,6 +206,9 @@ describe("round init & gate coverage/stable", () => {
     });
     expect(dry.dryRun).toBe(true);
     expect(dry.content).toContain("# Walk Round 1 (local)");
+    expect(dry.content).toMatch(
+      /^- \*\*Started:\*\* \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} \(.+\)$/m
+    );
     expect(dry.content).toContain("`W1.1`");
     expect(fs.existsSync(dry.filePath)).toBe(false);
     expect(fs.existsSync(path.join(dir, ".sherpa"))).toBe(false);

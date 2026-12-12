@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { formatLocalTimestamp, getLocalTimeZone } from "../../cli-core/time.js";
 import { SherpaStore } from "../../store/index.js";
 import type { StableGateInfo } from "../../store/types.js";
 import type { WalkParseResult } from "./schema.js";
@@ -24,13 +25,17 @@ export function renderRoundLogMarkdown(options: {
   parsed: WalkParseResult;
 }): string {
   const { round, env, project, startedAt, parsed } = options;
+  const timeZone = getLocalTimeZone();
+  const startedDisplay = startedAt.includes("(")
+    ? startedAt
+    : `${startedAt} (${timeZone})`;
   const walkIds = parsed.walks.map((w) => w.id);
   const lines: string[] = [
     `# Walk Round ${round} (${env})`,
     "",
     `- **Project:** ${project ?? "default"}`,
     `- **Environment:** ${env}`,
-    `- **Started:** ${startedAt}`,
+    `- **Started:** ${startedDisplay}`,
     `- **Walks:** ${walkIds.join(", ") || "none"}`,
     "",
   ];
@@ -69,7 +74,7 @@ export function initRound(options: {
   startedAt?: string;
 }): RoundInitResult {
   const subject = options.subject ?? "walk";
-  const startedAt = options.startedAt ?? new Date().toISOString();
+  const startedAt = options.startedAt ?? formatLocalTimestamp();
   const filePath = path.resolve(
     options.roundsDir,
     `${subject}-round-${options.round}.md`
