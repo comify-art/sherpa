@@ -1,6 +1,6 @@
 # Sherpa — Build Queue (`todo-sherpa.md`)
 
-**Reality:** S1 to S6 done at `1.0.0` (2026-12-11); S7 (`eval`) pending. **Verified against:** `npm run type-check`, `npm test` (19/19), `npm run build`, and CLI checks on `samples/` and `samples/v2-modern-portal/` (2026-12-11).
+**Reality:** All items (S1 to S7) done at `1.0.0` (2026-12-13). **Verified against:** `npm run type-check`, `npm test` (22/22), `npm run build`, and CLI `round record` / `eval run --baseline 1` on `samples/v2-modern-portal/` (2026-12-13).
 **PRD:** [prd-sherpa.md](../specs/prd-sherpa.md) · **Extensions spec:** [prd-sherpa-extensions.md](../specs/prd-sherpa-extensions.md)
 
 Ordered work items to stand up the `sherpa` CLI, store, `walk` vertical, and Playwright runner.
@@ -13,4 +13,4 @@ Ordered work items to stand up the `sherpa` CLI, store, `walk` vertical, and Pla
 | **S4** | **Done** (2026-12-11) | `src/store/` | S1 | Implement lightweight v1 history store (JSON/JSONL or SQLite) for round runs, `StepVerdict[]`, and `R<n>-F<k>` findings | Store unit tests pass: record round start, record verdicts, query 2-round stability |
 | **S5** | **Done** (2026-12-11) | `src/extensions/walk/` | S3, S4 | Implement `sherpa round init --round <n> --env <e>` (generate Markdown round log from phase files) and `sherpa gate coverage` / `sherpa gate stable` | `sherpa round init --dry-run` renders expected round log; `gate coverage` matches `@W<n>.<s>` tags |
 | **S6** | **Done** (2026-12-11) | `src/runners/playwright/` | S3 | Export reusable per-person `browser.newContext()` fixture reading `PersonRole[]` from `walk parse` (lazy-loaded via `src/runners/index.ts`) | Sample multi-context Playwright test passes with isolated cookies per `Person` |
-| **S7** | **P3** | `src/runners/` + `eval` | S4, S5 | Implement `sherpa eval run --baseline <round>` comparing agent `StepVerdict[]` against prior round verdicts and fault-injected builds | Eval exits non-zero on a planted failing verdict and 0 when verdicts match baseline |
+| **S7** | **Done** (2026-12-13) | `src/extensions/eval/` + `round record` | S4, S5 | Implement `sherpa round record --round <n>` (ingest round Markdown log into `.sherpa/`) and `sherpa eval run --baseline <round>` comparing `StepVerdict[]` against prior round verdicts | Eval exits non-zero on a planted failing verdict and 0 when verdicts match baseline |

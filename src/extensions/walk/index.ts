@@ -19,6 +19,7 @@ import {
   computeGateCoverage,
   initRound,
   queryStableGates,
+  recordRoundFromLog,
 } from "./round-gate.js";
 import type { WalkLintResult, WalkParseResult } from "./schema.js";
 
@@ -174,6 +175,42 @@ export const roundExtension: SherpaExtension = {
             return `[dry-run] Would write ${data.filePath}\n\n${data.content}`;
           }
           return `Initialized round ${data.round} (${data.env}) -> ${data.filePath} (${data.walkIds.length} walk(s), ${data.stepCount} step(s))`;
+        });
+      });
+
+    addAuthorCommand(
+      group,
+      "record",
+      "Parse a round Markdown log and record verdicts and findings in store"
+    )
+      .requiredOption("--round <n>", "Round number (positive integer)")
+      .option("--file <path>", "Path to round Markdown log")
+      .action((opts: { round: string; file?: string }) => {
+        const roundNum = Number(opts.round);
+        if (!Number.isInteger(roundNum) || roundNum <= 0) {
+          throw new SherpaError(
+            `Invalid --round "${opts.round}". Expected a positive integer.`,
+            ExitCode.USAGE,
+            "INVALID_ROUND"
+          );
+        }
+        const walksCfg = resolveWalksConfig(ctx.config, ctx.baseDir, ctx.cwd);
+        const roundsDir =
+          walksCfg.roundsDir ?? path.resolve(walksCfg.dir!, "rounds");
+        const filePath = opts.file
+          ? path.resolve(ctx.cwd, opts.file)
+          : path.resolve(roundsDir, `walk-round-${roundNum}.md`);
+
+        const result = recordRoundFromLog({
+          round: roundNum,
+          baseDir: ctx.baseDir,
+          filePath,
+          dryRun: ctx.dryRun,
+        });
+
+        emitOutput(ctx, result, (data) => {
+          const prefix = data.dryRun ? "[dry-run] Would record" : "Recorded";
+          return `${prefix} round ${data.round} from ${data.filePath}: ${data.passCount} PASS, ${data.failCount} FAIL, ${data.skipCount} SKIP, ${data.findings.length} finding(s).`;
         });
       });
   },

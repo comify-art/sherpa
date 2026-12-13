@@ -9,7 +9,7 @@ This sample demonstrates how to use **Sherpa** to lint, parse, run, and evaluate
 
 ## 1. Files
 
-- [sherpa.config.json](./sherpa.config.json) — Points `sherpa` at `./walks`, `./walks/rounds`, and the Vite dev server (`http://localhost:5173`).
+- [sherpa.config.json](./sherpa.config.json) — Points `sherpa` at `./walks`, `./walks/rounds`, and the Vite dev server (`http://localhost:5473`).
 - [walks/setup.md](./walks/setup.md) — People, roles, hosts, and local Vite startup command.
 - [walks/phase-1-portal.md](./walks/phase-1-portal.md) — Five walks (`W1`–`W5`) covering every tab, modal, drawer, CSV/ICS export, form control, integration panel, and profile menu in `App.tsx`.
 
@@ -30,7 +30,7 @@ npm link
 ```bash
 cd path/to/thuli/samples/v2-modern-portal
 npm install
-npm run dev   # serves http://localhost:5173
+npm run dev -- --port 5473   # serves http://localhost:5473
 ```
 
 ### Step 2: Lint and inspect the walks

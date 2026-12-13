@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { ExitCode, SherpaError } from "../../cli-core/index.js";
 import { formatLocalTimestamp, getLocalTimeZone } from "../../cli-core/time.js";
 import { SherpaStore } from "../../store/index.js";
-import type { StableGateInfo } from "../../store/types.js";
+import type { StableGateInfo, StepVerdict } from "../../store/types.js";
 import type { WalkParseResult } from "./schema.js";
 
 export interface RoundInitResult {
@@ -225,5 +226,148 @@ export function queryStableGates(options: {
     minRounds,
     subject,
     stableGates,
+  };
+}
+
+export interface ParsedRoundFinding {
+  id: string;
+  stepId: string;
+  expected: string;
+  observed: string;
+}
+
+export interface RoundRecordResult {
+  round: number;
+  subject: string;
+  filePath: string;
+  passCount: number;
+  failCount: number;
+  skipCount: number;
+  verdicts: StepVerdict[];
+  findings: ParsedRoundFinding[];
+  dryRun: boolean;
+}
+
+export function parseRoundLogMarkdown(markdown: string): {
+  verdicts: StepVerdict[];
+  findings: ParsedRoundFinding[];
+} {
+  const lines = markdown.split(/\r?\n/);
+  const verdicts: StepVerdict[] = [];
+  const findings: ParsedRoundFinding[] = [];
+  let inFindings = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^##\s+Findings\b/i.test(trimmed)) {
+      inFindings = true;
+      continue;
+    }
+    if (inFindings && /^##\s+/.test(trimmed)) {
+      inFindings = false;
+    }
+
+    if (inFindings) {
+      if (!trimmed || trimmed.startsWith("|---") || trimmed.startsWith("---")) {
+        continue;
+      }
+      const rawCells = trimmed
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((c) => c.trim());
+      if (
+        rawCells.length >= 4 &&
+        /^R\d+-F\d+$/i.test(rawCells[0]) &&
+        rawCells[0].toLowerCase() !== "id"
+      ) {
+        findings.push({
+          id: rawCells[0],
+          stepId: rawCells[1],
+          expected: rawCells[2],
+          observed: rawCells[3],
+        });
+      }
+      continue;
+    }
+
+    const stepMatch = /^-\s+\[([ xX])\]\s+`?(W\d+\.\d+)`?(.*)$/.exec(trimmed);
+    if (stepMatch) {
+      const checked = stepMatch[1].toLowerCase() === "x";
+      const stepId = stepMatch[2];
+      const rest = stepMatch[3] ?? "";
+      const findingMatch = /\b(R\d+-F\d+)\b/.exec(rest);
+      const isSkip = /\bSKIP\b/i.test(rest);
+      verdicts.push({
+        stepId,
+        status: isSkip ? "SKIP" : checked ? "PASS" : "FAIL",
+        ...(findingMatch ? { findingId: findingMatch[1] } : {}),
+      });
+    }
+  }
+
+  const findingByStep = new Map<string, ParsedRoundFinding>();
+  for (const f of findings) {
+    findingByStep.set(f.stepId, f);
+  }
+  for (const v of verdicts) {
+    const f = findingByStep.get(v.stepId);
+    if (f) {
+      if (!v.findingId) v.findingId = f.id;
+      if (!v.observed) v.observed = f.observed;
+    }
+  }
+
+  return { verdicts, findings };
+}
+
+export function recordRoundFromLog(options: {
+  round: number;
+  subject?: string;
+  baseDir: string;
+  filePath: string;
+  dryRun: boolean;
+}): RoundRecordResult {
+  const subject = options.subject ?? "walk";
+  if (!fs.existsSync(options.filePath)) {
+    throw new SherpaError(
+      `Round log not found: ${options.filePath}`,
+      ExitCode.NOT_FOUND,
+      "ROUND_LOG_NOT_FOUND"
+    );
+  }
+
+  const markdown = fs.readFileSync(options.filePath, "utf8");
+  const { verdicts, findings } = parseRoundLogMarkdown(markdown);
+
+  if (!options.dryRun) {
+    const store = new SherpaStore(options.baseDir);
+    store.recordVerdicts(options.round, verdicts, subject);
+    const existingIds = new Set(
+      store.listFindings(options.round).map((f) => f.id)
+    );
+    for (const f of findings) {
+      if (!existingIds.has(f.id)) {
+        store.recordFinding({
+          round: options.round,
+          stepId: f.stepId,
+          summary: `${f.expected} -> ${f.observed}`,
+          id: f.id,
+        });
+      }
+    }
+    store.completeRound(options.round, subject);
+  }
+
+  return {
+    round: options.round,
+    subject,
+    filePath: options.filePath,
+    passCount: verdicts.filter((v) => v.status === "PASS").length,
+    failCount: verdicts.filter((v) => v.status === "FAIL").length,
+    skipCount: verdicts.filter((v) => v.status === "SKIP").length,
+    verdicts,
+    findings,
+    dryRun: options.dryRun,
   };
 }

@@ -51,21 +51,26 @@
 **Needs:** window A shows the portal.
 **Leaves:** modals and form controls are verified.
 
-1. **Open and close modals.**
+1. **Open Tab 3.**
    1. Click tab "3. Dialogs & Forms".
-   2. Click "Open Dark-First Modal", then close it.
-   3. Click "Open Confirmation Modal", then cancel it.
-   **Expect:** "Dark-First Modal" and "Confirm Action" both render and close without theme inversion.
-2. **Copy invite link.**
+   **Expect:** the Dialogs & Forms showcase tab renders.
+2. **Open and close Dark-First Modal.**
+   1. Click "Open Dark-First Modal", then close it.
+   **Expect:** "Dark-First Modal" renders and closes without theme inversion.
+3. **Open and close Confirmation Modal.**
+   1. Click "Open Confirmation Modal".
+   2. Check the "Confirm" button styling, then cancel the modal.
+   **Expect:** "Confirm Action" renders with a highlighted "Confirm" action and closes cleanly.
+4. **Copy invite link.**
    1. Click "Copy Invite Link".
    **Expect:** the button confirms the copy, and the clipboard holds `https://portal.example.com/invite/acme`.
-3. **Edit form controls.**
+5. **Edit form controls.**
    1. Change "Organization Name" and select "Autonomous Systems" in "Primary Sector".
    2. Type a note in "Review Notes".
    3. Toggle the compliance checkbox and the notifications switch.
    **Expect:** all five controls update their visible state without errors.
 
-**Gate:** each Expect line of steps 1 to 3 holds.
+**Gate:** each Expect line of steps 1 to 5 holds.
 
 ## W4 — Integrations (`v2-modern-portal` Tab 4)
 
@@ -73,18 +78,22 @@
 **Needs:** window A shows the portal.
 **Leaves:** calendar, WhatsApp, and Zoom integration panels are verified.
 
-1. **Calendar export.**
+1. **Open Tab 4.**
    1. Click tab "4. Integrations".
-   2. Click "Download .ics File".
-   3. Inspect the "Add to Google Calendar" link target.
+   **Expect:** the Integrations showcase tab renders.
+2. **Calendar export and Google Calendar.**
+   1. Click "Download .ics File".
+   2. Inspect the "Add to Google Calendar" link target.
    **Expect:** `quarterly-review.ics` downloads, and the Google Calendar link opens a valid calendar URL.
-2. **WhatsApp and Zoom panels.**
-   1. Read the WhatsApp syndicate card and broadcast console.
-   2. Edit the Zoom topic field in the schedule panel.
-   3. Trigger the Zoom schedule or sync action.
+3. **Zoom panel.**
+   1. Edit the Zoom topic field in the schedule panel.
+   2. Trigger the Zoom schedule or sync action.
    **Expect:** the topic updates, and the modal opens on schedule or sync.
+4. **WhatsApp panel.**
+   1. Inspect the WhatsApp syndicate card and broadcast console.
+   **Expect:** both WhatsApp panels render and respond without console errors.
 
-**Gate:** each Expect line of steps 1 and 2 holds.
+**Gate:** each Expect line of steps 1 to 4 holds.
 
 ## W5 — Turnkey Features & Profile Menu (`v2-modern-portal` Tab 5)
 
@@ -96,9 +105,9 @@
    1. Click tab "5. Turnkey Features".
    2. Click "Request Access" on "Executive Workspace Access", then close the modal.
    **Expect:** "Member Only" badge, "Request Access" modal, and "Acme Robotics — Technical Overview" viewer render.
-2. **Trigger logout from profile menu.**
+2. **Trigger Sign-out from profile menu.**
    1. Open the "Alex Rivera" profile menu in the navbar.
-   2. Click logout, then cancel "Confirm Action".
-   **Expect:** the confirmation modal opens and closes cleanly.
+   2. Click "Sign-out", then cancel "Confirm Action".
+   **Expect:** a Sign-out confirmation modal opens and closes cleanly.
 
 **Gate:** each Expect line of steps 1 and 2 holds.

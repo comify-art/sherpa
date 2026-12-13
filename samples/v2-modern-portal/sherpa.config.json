@@ -7,7 +7,7 @@
     "roundsDir": "./samples/v2-modern-portal/walks/rounds",
     "environments": {
       "local": {
-        "app": "http://localhost:5173"
+        "app": "http://localhost:5473"
       },
       "staging": {
         "app": "https://staging.example.test"
