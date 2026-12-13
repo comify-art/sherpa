@@ -9,6 +9,10 @@ dist/
 # Local Sherpa store
 .sherpa/
 
+# Playwright outputs
+test-results/
+playwright-report/
+
 # Local tarballs & packages
 *.tgz
 
