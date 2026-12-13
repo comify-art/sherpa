@@ -59,8 +59,9 @@ This writes `samples/v2-modern-portal/walks/rounds/v2-modern-portal-round-1.md` 
 
 ### Step 5: Walk, automate stable gates, and run evals
 - **Human walk:** Follow [walks/phase-1-portal.md](./walks/phase-1-portal.md) in the browser and log any failed step as `R1-F<k>`.
-- **Deterministic Playwright tests:** Tag specs with `@W1.1`–`@W5.2` using Sherpa's `browser.newContext()` fixture (`@comify.art/sherpa/runners/playwright`). Check coverage and multi-round stability with:
+- **Deterministic Playwright tests:** Specs live in `samples/v2-modern-portal/tests/portal-walks.spec.ts` tagged `@W1.1`–`@W5.2` using Sherpa's `browser.newContext()` fixture (`@comify.art/sherpa/runners/playwright`). Run tests and check coverage/stability with:
   ```bash
+  npx playwright test --config samples/v2-modern-portal/playwright.config.ts
   node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json gate coverage
   node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json gate stable
   ```
