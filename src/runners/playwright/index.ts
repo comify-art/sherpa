@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import {
+  chromium,
   test as base,
   expect,
   type BrowserContext,
@@ -48,6 +50,20 @@ export function loadPersonRoles(options: {
     setupPath: walksCfg.setup,
   });
   return parsed.people;
+}
+
+/**
+ * Pre-flight check to fail fast before running Playwright tests when browser
+ * binaries have not been downloaded yet.
+ */
+export function assertPlaywrightBrowserInstalled(
+  executablePath: string = chromium.executablePath()
+): void {
+  if (!executablePath || !fs.existsSync(executablePath)) {
+    throw new Error(
+      `Playwright Chromium executable not found at "${executablePath}". Run "npx playwright install chromium" before running Playwright tests.`
+    );
+  }
 }
 
 export const test = base.extend<

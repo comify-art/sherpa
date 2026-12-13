@@ -22,6 +22,8 @@ From the `sherpa/` root (requires Node `>= 22.0.0`):
 ```bash
 npm ci
 npm run build
+# Install Playwright browser once if running automated Playwright specs (N7)
+npx playwright install chromium
 # Optional: link `sherpa` globally, or run `node dist/sherpa.mjs` directly
 npm link
 ```

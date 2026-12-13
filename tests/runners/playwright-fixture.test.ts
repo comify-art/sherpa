@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadPlaywrightRunner } from "../../src/runners/index.js";
 import {
+  assertPlaywrightBrowserInstalled,
   expect as pwExpect,
   loadPersonRoles,
   test as pwTest,
@@ -36,5 +37,11 @@ describe("Playwright multi-context fixture", () => {
       const content = fs.readFileSync(cliBundle, "utf8");
       expect(content).not.toContain("@playwright/test");
     }
+  });
+
+  it("assertPlaywrightBrowserInstalled fails fast with install hint when executable is missing", () => {
+    expect(() =>
+      assertPlaywrightBrowserInstalled("/nonexistent/chrome-headless-shell")
+    ).toThrow(/npx playwright install chromium/);
   });
 });

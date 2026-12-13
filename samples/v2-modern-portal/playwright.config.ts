@@ -5,6 +5,7 @@ const SAMPLE_DIR = import.meta.dirname;
 
 export default defineConfig({
   testDir: path.join(SAMPLE_DIR, "tests"),
+  globalSetup: path.join(SAMPLE_DIR, "playwright.global-setup.ts"),
   fullyParallel: false,
   workers: 1,
   retries: 0,

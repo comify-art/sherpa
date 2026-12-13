@@ -6,6 +6,12 @@ SHELL := bash
 install: ## Install dependencies
 	npm ci
 
+playwright-install: ## Install Playwright Chromium browser
+	npx playwright install chromium
+
+playwright-check: ## Verify Playwright Chromium browser is installed
+	node -e 'import("./dist/runners/playwright/index.js").then(m => m.assertPlaywrightBrowserInstalled())'
+
 ##@ Development
 dev: ## Watch tests during development
 	npx vitest watch
