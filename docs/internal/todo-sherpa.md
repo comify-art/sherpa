@@ -14,3 +14,17 @@ Ordered work items to stand up the `sherpa` CLI, store, `walk` vertical, and Pla
 | **S5** | **Done** (2026-12-11) | `src/extensions/walk/` | S3, S4 | Implement `sherpa round init --round <n> --env <e>` (generate Markdown round log from phase files) and `sherpa gate coverage` / `sherpa gate stable` | `sherpa round init --dry-run` renders expected round log; `gate coverage` matches `@W<n>.<s>` tags |
 | **S6** | **Done** (2026-12-11) | `src/runners/playwright/` | S3 | Export reusable per-person `browser.newContext()` fixture reading `PersonRole[]` from `walk parse` (lazy-loaded via `src/runners/index.ts`) | Sample multi-context Playwright test passes with isolated cookies per `Person` |
 | **S7** | **Done** (2026-12-13) | `src/extensions/eval/` + `round record` | S4, S5 | Implement `sherpa round record --round <n>` (ingest round Markdown log into `.sherpa/`) and `sherpa eval run --baseline <round>` comparing `StepVerdict[]` against prior round verdicts | Eval exits non-zero on a planted failing verdict and 0 when verdicts match baseline |
+
+---
+
+## Next Steps (Verification, Release & Adoption)
+
+| Step | Mode | Area | Action / Command | Gate |
+|---|---|---|---|---|
+| **N1** | **Hybrid** (Agent fix + Manual verify) | `thuli` `v2-modern-portal` | Fix Round 1 findings (`R1-F1`–`R1-F4`: duplicate React, table sorting, Confirm button hierarchy, Sign-out confirmation copy) and start dev server on `:5473` | `npm run typecheck`, `npm run build`, and `http://localhost:5473` loads cleanly |
+| **N2** | **Automated** | `sherpa` (`v2-modern-portal`) | Run `node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json walk lint` and `--env local round init --round 2` | `walk lint` passes (`5 walk(s), 18 step(s)`); `walk-round-2.md` created |
+| **N3** | **Manual** (or browser agent) | `v2-modern-portal` Round 2 | Walk `http://localhost:5473` against [phase-1-portal.md](../../samples/v2-modern-portal/walks/phase-1-portal.md) and check off `walk-round-2.md` | All `W1.1`–`W5.2` pass, or any remaining failure logged as `R2-F<k>` |
+| **N4** | **Automated** | `sherpa` store & eval | Run `round record --round 2` then `eval run --baseline 1 --round 2 --strict-pass` | `eval run` exits `0` with 0 regressions and 0 failing steps |
+| **N5** | **Automated** | `sherpa` Playwright gates | After 2 clean rounds, run `gate stable`, add `@W<n>.<s>` Playwright specs using `@comify.art/sherpa/runners/playwright`, and run `gate coverage` | `gate stable` lists eligible steps; `gate coverage` shows expected `%` |
+| **N6** | **Manual** | npm & GitHub Release (`1.0.0`) | Push `murali-dev`, merge PR → `main`, run initial `npm publish --access public`, and configure OIDC Trusted Publisher per [publishing-and-dev-setup.md](../guides/publishing-and-dev-setup.md) | Package live on npmjs.com with Provenance badge enabled |
+| **N7** | **Manual + Automated** | Downstream consumer adoption | In downstream projects (e.g. Synvya Store Walks after Round 4): wire `sherpa.config.json` per [workspace-adoption.md](../guides/workspace-adoption.md), split oversized walks, and enable `sherpa walk lint` + Playwright/eval gates | Consumer `walk lint`, `round init`, and `eval run` pass in downstream repo |
