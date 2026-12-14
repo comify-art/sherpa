@@ -67,7 +67,8 @@ This writes `samples/v2-modern-portal/walks/rounds/v2-modern-portal-round-1.md` 
   node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json gate coverage
   node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json gate stable
   ```
-- **Agent execution & eval (planned, `S7`):** Run non-deterministic steps via Playwright MCP and verify agent verdicts against Round 1 human verdicts:
+- **Record verdicts & run evals:** Ingest a completed round log into `.sherpa/` and compare against a baseline round (or an agent `--verdicts <file>` JSON):
   ```bash
-  sherpa eval run --config samples/v2-modern-portal/sherpa.config.json --baseline 1
+  node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json round record --round 1
+  node dist/sherpa.mjs --config samples/v2-modern-portal/sherpa.config.json eval run --baseline 1 --round 2 --strict-pass
   ```
