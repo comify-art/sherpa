@@ -29,8 +29,6 @@ sherpa/
 │   ├── guides/
 │   │   ├── publishing-and-dev-setup.md # Dev, packaging & npm OIDC publish setup
 │   │   └── workspace-adoption.md       # Multi-repo adoption & staged migration
-│   ├── internal/
-│   │   └── todo-sherpa.md           # Build queue (S1 to S7)
 │   └── specs/
 │       ├── prd-sherpa.md            # Platform & extension architecture PRD
 │       └── prd-sherpa-extensions.md # Spec for adding new tools/extensions
