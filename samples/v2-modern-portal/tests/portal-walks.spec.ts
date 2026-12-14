@@ -133,10 +133,10 @@ test.describe("W3 — Dialogs & Forms", () => {
     const page = await getPersonPage("Admin");
     await page.goto(PORTAL_URL);
     await page.getByRole("tab", { name: /3\. Dialogs & Forms/ }).click();
-    const orgInput = page.getByRole("textbox").first();
+    const orgInput = page.getByLabel(/Organization Name/i);
     await orgInput.fill("Acme Labs");
-    await page.getByRole("combobox").first().selectOption({ label: "Autonomous Systems" });
-    await page.getByPlaceholder("Enter summary notes...").fill("Verified in Playwright");
+    await page.getByLabel(/Primary Sector/i).selectOption({ label: "Autonomous Systems" });
+    await page.getByLabel(/Review Notes/i).fill("Verified in Playwright");
     await page.getByRole("checkbox").first().click();
     await page.getByRole("switch").first().click();
     await expect(orgInput).toHaveValue("Acme Labs");
