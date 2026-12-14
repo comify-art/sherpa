@@ -17,6 +17,7 @@ import {
 } from "./core.js";
 import {
   computeGateCoverage,
+  getRoundReport,
   initRound,
   queryStableGates,
   recordRoundFromLog,
@@ -211,6 +212,57 @@ export const roundExtension: SherpaExtension = {
         emitOutput(ctx, result, (data) => {
           const prefix = data.dryRun ? "[dry-run] Would record" : "Recorded";
           return `${prefix} round ${data.round} from ${data.filePath}: ${data.passCount} PASS, ${data.failCount} FAIL, ${data.skipCount} SKIP, ${data.findings.length} finding(s).`;
+        });
+      });
+
+    addReportCommand(
+      group,
+      "report",
+      "Show per-round pass/fail/finding summary from .sherpa/"
+    )
+      .option("--round <n>", "Show detailed step verdicts for a single round")
+      .action((opts: { round?: string }) => {
+        let roundNum: number | undefined;
+        if (opts.round !== undefined) {
+          roundNum = Number(opts.round);
+          if (!Number.isInteger(roundNum) || roundNum <= 0) {
+            throw new SherpaError(
+              `Invalid --round "${opts.round}". Expected a positive integer.`,
+              ExitCode.USAGE,
+              "INVALID_ROUND"
+            );
+          }
+        }
+
+        const result = getRoundReport({
+          baseDir: ctx.baseDir,
+          round: roundNum,
+        });
+
+        emitOutput(ctx, result, (data) => {
+          if (data.rounds.length === 0) {
+            return "No rounds recorded in .sherpa/ yet.";
+          }
+          const lines: string[] = [];
+          for (const r of data.rounds) {
+            const status =
+              r.totalSteps === 0
+                ? "in-progress (no recorded verdicts)"
+                : `${r.passCount}/${r.totalSteps} PASS, ${r.failCount} FAIL, ${r.skipCount} SKIP, ${r.findings.length} finding(s)`;
+            lines.push(
+              `Round ${r.round} (${r.env}) — ${status}${r.startedAt ? ` [started ${r.startedAt}]` : ""}`
+            );
+            for (const f of r.findings) {
+              lines.push(`  [${f.id}] ${f.stepId}: ${f.summary}`);
+            }
+            if (r.verdicts) {
+              for (const v of r.verdicts) {
+                const tag = v.findingId ? ` (${v.findingId})` : "";
+                lines.push(`  [${v.status}] ${v.stepId}${tag}`);
+              }
+            }
+          }
+          return lines.join("\n");
         });
       });
   },

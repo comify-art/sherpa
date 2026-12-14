@@ -3,7 +3,11 @@ import path from "node:path";
 import { ExitCode, SherpaError } from "../../cli-core/index.js";
 import { formatLocalTimestamp, getLocalTimeZone } from "../../cli-core/time.js";
 import { SherpaStore } from "../../store/index.js";
-import type { StableGateInfo, StepVerdict } from "../../store/types.js";
+import type {
+  FindingRecord,
+  StableGateInfo,
+  StepVerdict,
+} from "../../store/types.js";
 import type { WalkParseResult } from "./schema.js";
 
 export interface RoundInitResult {
@@ -369,5 +373,78 @@ export function recordRoundFromLog(options: {
     verdicts,
     findings,
     dryRun: options.dryRun,
+  };
+}
+
+export interface RoundSummaryEntry {
+  round: number;
+  subject: string;
+  env: string;
+  startedAt: string;
+  completedAt?: string;
+  passCount: number;
+  failCount: number;
+  skipCount: number;
+  totalSteps: number;
+  findings: FindingRecord[];
+  verdicts?: StepVerdict[];
+}
+
+export interface RoundReportResult {
+  subject: string;
+  rounds: RoundSummaryEntry[];
+}
+
+export function getRoundReport(options: {
+  baseDir: string;
+  round?: number;
+  subject?: string;
+}): RoundReportResult {
+  const subject = options.subject ?? "walk";
+  const store = new SherpaStore(options.baseDir);
+  const allRounds = store.listRounds(subject);
+
+  const roundNumbers = new Set<number>(allRounds.map((r) => r.round));
+  if (options.round !== undefined) {
+    const hasRound =
+      roundNumbers.has(options.round) ||
+      store.getBaselineVerdicts(options.round, subject).length > 0;
+    if (!hasRound) {
+      throw new SherpaError(
+        `No recorded data found for round ${options.round}.`,
+        ExitCode.NOT_FOUND,
+        "ROUND_NOT_FOUND"
+      );
+    }
+  }
+
+  const targetNumbers =
+    options.round !== undefined
+      ? [options.round]
+      : [...roundNumbers].sort((a, b) => a - b);
+
+  const byRound = new Map(allRounds.map((r) => [r.round, r]));
+  const rounds: RoundSummaryEntry[] = targetNumbers.map((roundNum) => {
+    const meta = byRound.get(roundNum);
+    const verdicts = store.getBaselineVerdicts(roundNum, subject);
+    const findings = store.listFindings(roundNum);
+    return {
+      round: roundNum,
+      subject,
+      env: meta?.env ?? "unknown",
+      startedAt: meta?.startedAt ?? "",
+      ...(meta?.completedAt ? { completedAt: meta.completedAt } : {}),
+      passCount: verdicts.filter((v) => v.status === "PASS").length,
+      failCount: verdicts.filter((v) => v.status === "FAIL").length,
+      skipCount: verdicts.filter((v) => v.status === "SKIP").length,
+      totalSteps: verdicts.length,
+      findings,
+      ...(options.round !== undefined ? { verdicts } : {}),
+    };
+  });
+
+  return {
+    subject,
+    rounds,
   };
 }

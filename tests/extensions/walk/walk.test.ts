@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   computeGateCoverage,
+  getRoundReport,
   initRound,
   lintWalks,
   parsePhaseMarkdown,
@@ -316,5 +317,40 @@ describe("round init & gate coverage/stable", () => {
     expect(res.stableGates).toEqual([
       { stepId: "W1.1", consecutivePasses: 2, rounds: [1, 2] },
     ]);
+  });
+
+  it("getRoundReport summarizes all rounds and details a single round", () => {
+    const dir = makeTempDir();
+    const store = new SherpaStore(dir);
+    store.recordRoundStart({ round: 1, env: "local" });
+    store.recordVerdicts(1, [
+      { stepId: "W1.1", status: "PASS" },
+      { stepId: "W1.2", status: "FAIL", findingId: "R1-F1" },
+    ]);
+    store.recordFinding({ round: 1, stepId: "W1.2", summary: "Banner stayed visible" });
+    store.recordRoundStart({ round: 2, env: "local" });
+    store.recordVerdicts(2, [
+      { stepId: "W1.1", status: "PASS" },
+      { stepId: "W1.2", status: "PASS" },
+    ]);
+
+    const all = getRoundReport({ baseDir: dir });
+    expect(all.rounds).toHaveLength(2);
+    expect(all.rounds[0]).toMatchObject({
+      round: 1,
+      passCount: 1,
+      failCount: 1,
+      totalSteps: 2,
+    });
+    expect(all.rounds[0].findings).toHaveLength(1);
+    expect(all.rounds[0].verdicts).toBeUndefined();
+
+    const single = getRoundReport({ baseDir: dir, round: 1 });
+    expect(single.rounds).toHaveLength(1);
+    expect(single.rounds[0].verdicts).toHaveLength(2);
+
+    expect(() => getRoundReport({ baseDir: dir, round: 99 })).toThrow(
+      /No recorded data found for round 99/
+    );
   });
 });
