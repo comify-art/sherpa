@@ -1,6 +1,6 @@
 {
   "name": "@comify.art/sherpa",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Project-agnostic TypeScript/Node.js CLI framework, local history store, and runner platform for procedure-driven workflows",
   "license": "Apache-2.0",
   "type": "module",
