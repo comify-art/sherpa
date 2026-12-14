@@ -89,12 +89,41 @@ export function countWords(text: string): number {
 }
 
 export function extractWindowId(personEntry: string): string | undefined {
-  const match = /\(window\s+([A-Za-z0-9_-]+)/i.exec(personEntry);
+  const match = /\bwindow\s+([A-Za-z0-9_-]+)/i.exec(personEntry);
   return match ? match[1].toUpperCase() : undefined;
 }
 
 export function extractPersonRoleName(personEntry: string): string {
-  return personEntry.replace(/\s*\(window\s+[^)]*\)\s*$/i, "").trim();
+  let cleaned = personEntry.trim().replace(/\.$/, "").trim();
+  // Strip trailing parentheticals such as "(window A)" or "(`a@b.test`, window B)"
+  while (/\([^)]*\)\s*$/.test(cleaned)) {
+    cleaned = cleaned.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  }
+  return cleaned.replace(/\s+in\s+phase\s+\d+$/i, "").trim();
+}
+
+function splitPersonsLine(raw: string): string[] {
+  const items: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (const ch of raw) {
+    if (ch === "(") {
+      depth += 1;
+      current += ch;
+    } else if (ch === ")") {
+      depth = Math.max(0, depth - 1);
+      current += ch;
+    } else if (depth === 0 && (ch === ";" || ch === "," || ch === "·")) {
+      const trimmed = current.trim().replace(/\.$/, "").trim();
+      if (trimmed) items.push(trimmed);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  const tail = current.trim().replace(/\.$/, "").trim();
+  if (tail) items.push(tail);
+  return items;
 }
 
 export function parseSetupMarkdown(
@@ -105,11 +134,11 @@ export function parseSetupMarkdown(
   const people: PersonRole[] = [];
 
   const tokens = marked.lexer(markdown);
-  const tableToken = tokens.find(
+  const tableTokens = tokens.filter(
     (t): t is Tokens.Table => t.type === "table"
   );
 
-  if (!tableToken) {
+  if (tableTokens.length === 0) {
     // Also check raw lines for malformed pipe tables
     const lines = markdown.split(/\r?\n/);
     const tableLines = lines
@@ -129,6 +158,13 @@ export function parseSetupMarkdown(
     return { people, issues };
   }
 
+  // Prefer the table that defines Role + Window; fall back to the first table
+  const tableToken =
+    tableTokens.find((t) => {
+      const lower = t.header.map((h) => h.text.trim().toLowerCase());
+      return lower.includes("role") && lower.includes("window");
+    }) ?? tableTokens[0];
+
   const headers = tableToken.header.map((h) => h.text.trim());
   const lowerHeaders = headers.map((h) => h.toLowerCase());
   const roleIdx = lowerHeaders.indexOf("role");
@@ -144,25 +180,26 @@ export function parseSetupMarkdown(
     issues.push({ line: 1, message: 'Setup table is missing required "Window" column' });
   }
 
-  // Check raw table lines for mismatched column counts
+  // Validate each contiguous Markdown table against its own header column count
   const rawLines = markdown.split(/\r?\n/);
-  let inTable = false;
+  let expectedCols: number | null = null;
   for (let i = 0; i < rawLines.length; i++) {
     const trimmed = rawLines[i].trim();
     if (trimmed.startsWith("|")) {
-      inTable = true;
       const cells = trimmed
         .replace(/^\|/, "")
         .replace(/\|$/, "")
         .split("|");
-      if (cells.length !== headers.length) {
+      if (expectedCols === null) {
+        expectedCols = cells.length;
+      } else if (cells.length !== expectedCols) {
         issues.push({
           line: i + 1,
-          message: `Setup table row has ${cells.length} column(s), expected ${headers.length}`,
+          message: `Setup table row has ${cells.length} column(s), expected ${expectedCols}`,
         });
       }
-    } else if (inTable && trimmed.length === 0) {
-      inTable = false;
+    } else {
+      expectedCols = null;
     }
   }
 
@@ -225,6 +262,7 @@ export function parsePhaseMarkdown(
   const walks: Walk[] = [];
   let currentWalk: Walk | null = null;
   let currentStep: WalkStep | null = null;
+  let inGate = false;
 
   const flushStep = () => {
     if (currentWalk && currentStep) {
@@ -235,6 +273,7 @@ export function parsePhaseMarkdown(
 
   const flushWalk = () => {
     flushStep();
+    inGate = false;
     if (currentWalk) {
       walks.push(currentWalk);
       currentWalk = null;
@@ -267,10 +306,8 @@ export function parsePhaseMarkdown(
       }
       const walksMeta = /^\*\*Walks:\*\*\s*(.+)$/i.exec(trimmed);
       if (walksMeta) {
-        declaredWalks = walksMeta[1]
-          .split(/[,·]/)
-          .map((s) => s.trim())
-          .filter(Boolean);
+        const matches = walksMeta[1].match(/\bW\d+\b/g) ?? [];
+        declaredWalks = [...new Set(matches)];
         continue;
       }
       const leavesMeta = /^\*\*Leaves:\*\*\s*(.+)$/i.exec(trimmed);
@@ -302,10 +339,8 @@ export function parsePhaseMarkdown(
 
     const personsMatch = /^\*\*Persons:\*\*\s*(.+)$/i.exec(trimmed);
     if (personsMatch) {
-      currentWalk.persons = personsMatch[1]
-        .split(/[·,]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
+      inGate = false;
+      currentWalk.persons = splitPersonsLine(personsMatch[1]);
       continue;
     }
 
@@ -327,10 +362,20 @@ export function parsePhaseMarkdown(
       continue;
     }
 
-    const gateMatch = /^\*\*Gate:\*\*\s*(.+)$/i.exec(trimmed);
+    const gateMatch = /^\*\*Gate:\*\*(?:\s*(.+))?$/i.exec(trimmed);
     if (gateMatch) {
       flushStep();
-      currentWalk.gate = gateMatch[1].trim();
+      inGate = true;
+      currentWalk.gate = gateMatch[1]?.trim() ?? "";
+      continue;
+    }
+
+    if (inGate) {
+      if (trimmed.length > 0 && !trimmed.startsWith("#")) {
+        currentWalk.gate = currentWalk.gate
+          ? `${currentWalk.gate}\n${trimmed}`
+          : trimmed;
+      }
       continue;
     }
 

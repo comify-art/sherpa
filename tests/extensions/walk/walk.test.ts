@@ -185,6 +185,56 @@ describe("walk parse & lint", () => {
     expect(parsedFallback.phase.phase).toBe(3);
     expect(parsedFallback.walks[0].phase).toBe(3);
   });
+
+  it("supports multi-table setup.md, annotated Walks/Persons headers, and multi-line Gate blocks", () => {
+    const setupMd = `## 1. People and hosts
+
+| Role | Local | Staging | Window | Link source |
+|---|---|---|---|---|
+| Store owner | owner@local.test | owner@staging.test | A | Password |
+| Active buyer | buyer@local.test | buyer@staging.test | B | Magic link |
+
+| App | Local | Staging |
+|---|---|---|
+| app | http://localhost:5173 | https://staging.test |
+`;
+    const parsedSetup = parseSetupMarkdown(setupMd);
+    expect(parsedSetup.issues).toHaveLength(0);
+    expect(parsedSetup.people).toHaveLength(2);
+
+    const phaseMd = `# Phase 1 — Storefront
+
+**Walks:** W1 (steps 1 to 2), W2.
+
+## W1 — Home (\`app\`)
+
+**Persons:** Store owner (window A); Active buyer (\`buyer@local.test\`, window B).
+**Needs:** Running app.
+**Leaves:** Clean.
+
+1. **Open home**
+   1. Owner (A): Open home page.
+   **Expect:** Title renders.
+
+**Gate:**
+1. Home renders cleanly.
+`;
+    const parsedPhase = parsePhaseMarkdown(phaseMd, "phase-1.md");
+    expect(parsedPhase.phase.declaredWalks).toEqual(["W1", "W2"]);
+    expect(parsedPhase.walks[0].persons).toEqual([
+      "Store owner (window A)",
+      "Active buyer (`buyer@local.test`, window B)",
+    ]);
+    expect(parsedPhase.walks[0].gate).toContain("1. Home renders cleanly.");
+
+    const lint = lintWalks({
+      walks: parsedPhase.walks,
+      people: parsedSetup.people,
+      phases: [{ ...parsedPhase.phase, declaredWalks: ["W1"] }],
+      setupIssues: parsedSetup.issues,
+    });
+    expect(lint.ok).toBe(true);
+  });
 });
 
 describe("round init & gate coverage/stable", () => {
