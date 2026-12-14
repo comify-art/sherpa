@@ -5,9 +5,10 @@
     "dir": "./samples/v2-modern-portal/walks",
     "setup": "./samples/v2-modern-portal/walks/setup.md",
     "roundsDir": "./samples/v2-modern-portal/walks/rounds",
+    "testsDir": "./samples/v2-modern-portal/tests",
     "environments": {
       "local": {
-        "app": "http://localhost:5173"
+        "app": "http://localhost:5473"
       },
       "staging": {
         "app": "https://staging.example.test"

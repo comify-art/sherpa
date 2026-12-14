@@ -1,0 +1,79 @@
+{
+  "name": "@comify.art/sherpa",
+  "version": "1.1.0",
+  "description": "Project-agnostic TypeScript/Node.js CLI framework, local history store, and runner platform for procedure-driven workflows",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "sherpa": "./dist/sherpa.mjs"
+  },
+  "exports": {
+    "./cli-core": {
+      "types": "./dist/cli-core/index.d.ts",
+      "import": "./dist/cli-core/index.js"
+    },
+    "./store": {
+      "types": "./dist/store/index.d.ts",
+      "import": "./dist/store/index.js"
+    },
+    "./extensions": {
+      "types": "./dist/extensions/index.d.ts",
+      "import": "./dist/extensions/index.js"
+    },
+    "./runners": {
+      "types": "./dist/runners/index.d.ts",
+      "import": "./dist/runners/index.js"
+    },
+    "./runners/playwright": {
+      "types": "./dist/runners/playwright/index.d.ts",
+      "import": "./dist/runners/playwright/index.js"
+    }
+  },
+  "peerDependencies": {
+    "@playwright/test": "^1.49.0"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/comify-art/sherpa.git"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json && esbuild src/cli.ts --bundle --platform=node --format=esm --outfile=dist/sherpa.mjs --packages=external --banner:js=\"#!/usr/bin/env node\" && chmod +x dist/sherpa.mjs",
+    "package": "npm run build && npm pack --dry-run",
+    "version:patch": "npm version patch --no-git-tag-version",
+    "version:minor": "npm version minor --no-git-tag-version",
+    "version:major": "npm version major --no-git-tag-version",
+    "version:auto": "node scripts/bump-version.mjs"
+  },
+  "dependencies": {
+    "commander": "^14.0.0",
+    "marked": "^15.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.24.2": true,
+    "esbuild@0.28.2": true,
+    "fsevents": false
+  }
+}

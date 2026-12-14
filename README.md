@@ -7,10 +7,10 @@ A composable TypeScript/Node.js CLI framework, local history store, and runner p
 Teams that verify software through written procedures often end up with a cottage industry of disconnected scripts: one linter for Markdown, another script to seed environments, separate Playwright suites, and ad-hoc logs or AI prompts with no shared state.
 
 Sherpa unifies those pieces in a single TypeScript/Node.js toolchain:
-- **One CLI foundation (`@sherpa/cli-core`):** Consistent `<tool> <subject> <verb>` ergonomics, structured JSON/text output, and exit-code discipline that other domain CLIs can also adopt.
-- **Composable vertical extensions (`@sherpa/extensions`):** Config-driven plugins (`walk`, `prose`, `queue`, `diagram`, `links`, `manifest`) that emit and consume typed JSON instead of scraping prose.
-- **Local history store (`@sherpa/store`):** Tracks round runs, step verdicts, and findings over time so teams can see which gates are stable enough for deterministic automation and evaluate AI agents against prior human verdicts.
-- **Runners that meet you where you are:** Supports human-walked procedures, isolated multi-context `@playwright/test` suites, and Playwright MCP agent runners side by side.
+- **One CLI foundation (`@comify.art/sherpa/cli-core`):** Consistent `<tool> <subject> <verb>` ergonomics, structured JSON/text output, and exit-code discipline that other domain CLIs can also adopt.
+- **Composable vertical extensions (`@comify.art/sherpa/extensions`):** Config-driven plugins (`walk`, `round`, `gate`, `eval`, and extensible subjects) that emit and consume typed JSON instead of scraping prose.
+- **Local history store (`@comify.art/sherpa/store`):** Zero-native-dependency JSONL store tracking round runs, step verdicts, and `R<n>-F<k>` findings over time so teams can see which gates are stable enough for deterministic automation and evaluate runs against prior baselines.
+- **Runners that meet you where you are (`@comify.art/sherpa/runners/playwright`):** Supports human-walked procedures, lazy-loaded per-person `@playwright/test` browser contexts, and Playwright MCP agent runners side by side.
 
 ## Why the name *Sherpa*?
 
@@ -27,9 +27,8 @@ sherpa/
 ├── llms.txt                 # AI-discoverable index of docs & skills
 ├── docs/
 │   ├── guides/
-│   │   └── workspace-adoption.md    # Multi-repo adoption & staged migration
-│   ├── internal/
-│   │   └── todo-sherpa.md           # Build queue (S1 to S7)
+│   │   ├── publishing-and-dev-setup.md # Dev, packaging & npm OIDC publish setup
+│   │   └── workspace-adoption.md       # Multi-repo adoption & staged migration
 │   └── specs/
 │       ├── prd-sherpa.md            # Platform & extension architecture PRD
 │       └── prd-sherpa-extensions.md # Spec for adding new tools/extensions
@@ -47,9 +46,25 @@ sherpa/
 └── tests/
 ```
 
+## Quick Start
+
+Requires Node `>= 22.0.0`.
+
+```bash
+npm ci
+npm run build
+npm link          # optional: exposes global `sherpa` command
+
+sherpa --help
+sherpa --config samples/v2-modern-portal/sherpa.config.json walk lint
+sherpa --config samples/v2-modern-portal/sherpa.config.json --dry-run --env local round init --round 1
+```
+
+See [publishing-and-dev-setup.md](./docs/guides/publishing-and-dev-setup.md) for SemVer bump scripts (`version:patch`, `version:minor`, `version:auto`) and npm OIDC publishing, and [workspace-adoption.md](./docs/guides/workspace-adoption.md) for adopting Sherpa in a multi-repo workspace.
+
 ## Status
 
-Proposed (2026-12-11). Designed from the ground up to be project-agnostic and open-source ready. See [prd-sherpa.md](./docs/specs/prd-sherpa.md) for the architecture and data model.
+Shipped (`1.0.0`, 2026-12-13). Project-agnostic and open-source ready (`cli-core`, `store`, `walk`/`round`/`gate`/`eval` extensions, and lazy-loaded `runners/playwright`). See [prd-sherpa.md](./docs/specs/prd-sherpa.md) for the architecture and data model.
 
 ## License
 

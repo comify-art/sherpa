@@ -13,5 +13,5 @@
 ```bash
 cd path/to/thuli/samples/v2-modern-portal
 npm install
-npm run dev   # http://localhost:5173
+npm run dev -- --port 5473   # http://localhost:5473
 ```
