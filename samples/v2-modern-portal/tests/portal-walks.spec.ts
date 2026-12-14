@@ -68,6 +68,26 @@ test.describe("W2 — Data Table & CSV Export", () => {
     ]);
     expect(download.suggestedFilename()).toBe("thuli-v2-deals.csv");
   });
+
+  test("@W2.4 Export JSON", async ({ getPersonPage }) => {
+    const page = await getPersonPage("Admin");
+    await page.goto(PORTAL_URL);
+    await page.getByRole("button", { name: /2\. Data Table & CSV/ }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: /Export JSON/i }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/\.json$/i);
+  });
+
+  test("@W2.5 Email Registrants drawer", async ({ getPersonPage }) => {
+    const page = await getPersonPage("Admin");
+    await page.goto(PORTAL_URL);
+    await page.getByRole("button", { name: /2\. Data Table & CSV/ }).click();
+    await page.getByRole("button", { name: /Email Registrants/i }).first().click();
+    await expect(page.getByRole("button", { name: /close|cancel/i }).first()).toBeVisible();
+    await page.getByRole("button", { name: /close|cancel/i }).first().click();
+  });
 });
 
 test.describe("W3 — Dialogs & Forms", () => {
@@ -173,5 +193,15 @@ test.describe("W5 — Turnkey Features & Profile Menu", () => {
     await page.getByRole("menuitem", { name: /Sign Out/i }).click();
     await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  });
+
+  test("@W5.3 Events & Recap Linkage panel", async ({ getPersonPage }) => {
+    const page = await getPersonPage("Admin");
+    await page.goto(PORTAL_URL);
+    await page.getByRole("button", { name: /5\. Turnkey Features/ }).click();
+    await expect(page.getByText(/Events & Recap Linkage/i)).toBeVisible();
+    await page.getByRole("button", { name: /Email Registrants/i }).first().click();
+    await expect(page.getByRole("button", { name: /close|cancel/i }).first()).toBeVisible();
+    await page.getByRole("button", { name: /close|cancel/i }).first().click();
   });
 });

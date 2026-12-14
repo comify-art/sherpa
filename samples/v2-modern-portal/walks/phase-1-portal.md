@@ -42,8 +42,15 @@
 3. **Export CSV.**
    1. Click "Export RFC 4180 CSV".
    **Expect:** the browser downloads `thuli-v2-deals.csv` with the three deal rows.
+4. **Export JSON.**
+   1. Click "Export JSON".
+   **Expect:** the browser downloads a `.json` export file with the table rows.
+5. **Email Registrants drawer.**
+   1. Click "Email Registrants".
+   2. Inspect the `RegistrantEmailDrawer`, then send with the mock handler or close it.
+   **Expect:** the drawer opens cleanly, accepts input or mock send, and closes without backend errors.
 
-**Gate:** each Expect line of steps 1 to 3 holds.
+**Gate:** each Expect line of steps 1 to 5 holds.
 
 ## W3 — Dialogs & Forms (`v2-modern-portal` Tab 3)
 
@@ -109,5 +116,9 @@
    1. Open the "Alex Rivera" profile menu in the navbar.
    2. Click "Sign-out", then cancel "Confirm Action".
    **Expect:** a Sign-out confirmation modal opens and closes cleanly.
+3. **Events & Recap Linkage panel.**
+   1. Inspect the "Events & Recap Linkage" panel on tab 5.
+   2. Click "Email Registrants", then close the drawer.
+   **Expect:** reverse-chronological events with recap links render, and `RegistrantEmailDrawer` opens and closes cleanly.
 
-**Gate:** each Expect line of steps 1 and 2 holds.
+**Gate:** each Expect line of steps 1 to 3 holds.
