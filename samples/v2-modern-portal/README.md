@@ -54,10 +54,10 @@ Before starting a round, have an AI agent compare `sherpa --config samples/v2-mo
 # Preview the generated round log without writing files or .sherpa/
 sherpa --config samples/v2-modern-portal/sherpa.config.json --dry-run --env local round init --round 1
 
-# Write the round log and record round start in .sherpa/
+# Write the round log and record round start in .sherpa/ (optionally pass --file and --header)
 sherpa --config samples/v2-modern-portal/sherpa.config.json --env local round init --round 1
 ```
-This writes `samples/v2-modern-portal/walks/rounds/walk-round-1.md` from `walks/phase-1-portal.md` and records the round start in `.sherpa/`.
+This writes `samples/v2-modern-portal/walks/rounds/walk-round-1.md` from `walks/phase-1-portal.md` (or the `--file` path) and records the round start in `.sherpa/`. If an existing log contains `<!-- sherpa:walks:start -->`, re-running `round init` preserves the header above it.
 
 ### Step 5: Walk, automate stable gates, and run evals
 - **Human walk:** Follow [walks/phase-1-portal.md](./walks/phase-1-portal.md) in the browser and log any failed step as `R1-F<k>`.
@@ -70,5 +70,6 @@ This writes `samples/v2-modern-portal/walks/rounds/walk-round-1.md` from `walks/
 - **Record verdicts & run evals:** Ingest a completed round log into `.sherpa/` and compare against a baseline round (or an agent `--verdicts <file>` JSON):
   ```bash
   sherpa --config samples/v2-modern-portal/sherpa.config.json round record --round 1
+  sherpa --config samples/v2-modern-portal/sherpa.config.json round report --round 1 --summary
   sherpa --config samples/v2-modern-portal/sherpa.config.json eval run --baseline 1 --round 2 --strict-pass
   ```

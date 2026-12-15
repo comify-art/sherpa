@@ -11,6 +11,8 @@ import {
   parseSetupMarkdown,
   parseWalksFromDirectory,
   queryStableGates,
+  recordRoundFromLog,
+  resolveWalksConfig,
 } from "../../../src/extensions/walk/index.js";
 import { SherpaStore } from "../../../src/store/index.js";
 
@@ -352,5 +354,163 @@ describe("round init & gate coverage/stable", () => {
     expect(() => getRoundReport({ baseDir: dir, round: 99 })).toThrow(
       /No recorded data found for round 99/
     );
+  });
+
+  it("stops gate block at ## Changes and passes gate-match", () => {
+    const md = [
+      "# Phase 1 — Demo",
+      "**Walks:** W1",
+      "",
+      "## W1 — Flow",
+      "**Persons:** User (window A)",
+      "**Needs:** Signed in",
+      "**Leaves:** Saved",
+      "",
+      "1. **Open.**",
+      "   1. Click open",
+      "   **Expect:** Page opens",
+      "",
+      "**Gate:** step 1",
+      "",
+      "## Changes",
+      "",
+      "- Updated step 2 and step 3 notes",
+    ].join("\n");
+
+    const parsed = parsePhaseMarkdown(md, "phase-1.md");
+    expect(parsed.walks[0].gate).toBe("step 1");
+    const lint = lintWalks({
+      walks: parsed.walks,
+      people: [{ role: "User", hosts: {}, window: "A" }],
+      phases: [parsed.phase],
+    });
+    expect(lint.ok).toBe(true);
+  });
+
+  it("enforces maxActionsPerStep, maxWindowsPerAction, maxStepsPerWalk, and table-column-count", () => {
+    const dir = makeTempDir();
+    const cfg = resolveWalksConfig(
+      {
+        walks: {
+          dir: "walks",
+          maxStepsPerWalk: 2,
+          maxActionsPerStep: 2,
+          maxWindowsPerAction: 1,
+        },
+      },
+      dir
+    );
+    expect(cfg.maxStepsPerWalk).toBe(2);
+    expect(cfg.maxActionsPerStep).toBe(2);
+    expect(cfg.maxWindowsPerAction).toBe(1);
+
+    const md = [
+      "# Phase 1 — Limits",
+      "**Walks:** W1",
+      "",
+      "| Col A | Col B |",
+      "|---|---|",
+      "| only-one-cell |",
+      "",
+      "## W1 — Limits",
+      "**Persons:** User (window A)",
+      "**Needs:** Ready",
+      "**Leaves:** Done",
+      "",
+      "1. **Too many actions and windows.**",
+      "   1. Open window A and window B",
+      "   2. Second action",
+      "   3. Third action",
+      "   **Expect:** Fails lint",
+      "",
+      "**Gate:** step 1",
+    ].join("\n");
+
+    const parsed = parsePhaseMarkdown(md, "phase-1.md");
+    const lint = lintWalks(
+      {
+        walks: parsed.walks,
+        people: [{ role: "User", hosts: {}, window: "A" }],
+        phases: [parsed.phase],
+      },
+      {
+        maxStepsPerWalk: cfg.maxStepsPerWalk,
+        maxActionsPerStep: cfg.maxActionsPerStep,
+        maxWindowsPerAction: cfg.maxWindowsPerAction,
+      }
+    );
+    const rules = lint.diagnostics.map((d) => d.rule);
+    expect(rules).toContain("table-column-count");
+    expect(rules).toContain("max-actions");
+    expect(rules).toContain("max-action-windows");
+  });
+
+  it("initRound supports custom filePath/header and preserves header marker, recordRoundFromLog reports openSteps and auto-starts round, and getRoundReport supports summary", () => {
+    const dir = makeTempDir();
+    const customLog = path.join(dir, "custom-round.md");
+    const header = "# Custom Store Walks\n\n<!-- sherpa:walks:start -->";
+
+    const parsed = parseWalksFromDirectory({
+      dir: path.join(REPO_ROOT, "samples/walks"),
+    });
+
+    const initRes = initRound({
+      round: 3,
+      env: "staging",
+      baseDir: dir,
+      roundsDir: path.join(dir, "rounds"),
+      filePath: customLog,
+      header,
+      parsed,
+      dryRun: false,
+    });
+    expect(initRes.filePath).toBe(customLog);
+    expect(fs.readFileSync(customLog, "utf8")).toContain("# Custom Store Walks");
+
+    // Re-init without explicit header preserves content up to <!-- sherpa:walks:start -->
+    const reInitRes = initRound({
+      round: 3,
+      env: "staging",
+      baseDir: dir,
+      roundsDir: path.join(dir, "rounds"),
+      filePath: customLog,
+      parsed,
+      dryRun: true,
+    });
+    expect(reInitRes.content).toContain("# Custom Store Walks");
+
+    // Record round 4 directly from a log with no prior recordRoundStart in store
+    const round4Log = path.join(dir, "r4.md");
+    fs.writeFileSync(
+      round4Log,
+      [
+        "# Walk Round 4 (local)",
+        "",
+        "- **Environment:** local",
+        "- **Started:** 2026-12-14 10:00",
+        "",
+        "## W1 — Flow",
+        "- **Steps:**",
+        "  - [x] `W1.1` — Step one",
+        "  - [ ] `W1.2` — Step two (left open)",
+        "  - [ ] `W1.3` — Step three — SKIP",
+      ].join("\n"),
+      "utf8"
+    );
+
+    const rec = recordRoundFromLog({
+      round: 4,
+      baseDir: dir,
+      filePath: round4Log,
+      dryRun: false,
+    });
+    expect(rec.passCount).toBe(1);
+    expect(rec.skipCount).toBe(1);
+    expect(rec.openCount).toBe(1);
+    expect(rec.openSteps).toEqual(["W1.2"]);
+
+    const summaryReport = getRoundReport({ baseDir: dir, round: 4, summary: true });
+    expect(summaryReport.rounds[0].round).toBe(4);
+    expect(summaryReport.rounds[0].verdicts).toBeUndefined();
   });
 });
