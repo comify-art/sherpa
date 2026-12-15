@@ -32,6 +32,7 @@ export interface PhaseSummary {
   filePath: string;
   declaredWalks: string[];
   leaves?: string;
+  tableIssues?: SetupTableRowIssue[];
 }
 
 export interface SetupTableRowIssue {
@@ -60,6 +61,8 @@ export interface WalkLintOptions {
   maxProceduralWords?: number;
   maxStepsPerWalk?: number;
   maxConcurrentWindows?: number;
+  maxActionsPerStep?: number;
+  maxWindowsPerAction?: number;
 }
 
 export interface WalkLintResult {
@@ -76,6 +79,10 @@ export interface WalksConfig {
   setup?: string;
   roundsDir?: string;
   testsDir?: string;
+  roundHeader?: string;
+  maxStepsPerWalk?: number;
+  maxActionsPerStep?: number;
+  maxWindowsPerAction?: number;
   linkCommand?: string;
   environments?: Record<string, Record<string, string>>;
 }

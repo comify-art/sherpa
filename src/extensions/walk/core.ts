@@ -29,6 +29,12 @@ function resolveConfigPath(
   return fromBase;
 }
 
+function readPositiveInt(val: unknown): number | undefined {
+  return typeof val === "number" && Number.isInteger(val) && val > 0
+    ? val
+    : undefined;
+}
+
 export function resolveWalksConfig(
   config: Record<string, unknown>,
   baseDir: string,
@@ -66,6 +72,13 @@ export function resolveWalksConfig(
       typeof walksCfg.testsDir === "string"
         ? resolveConfigPath(walksCfg.testsDir, effectiveRoot, cwd)
         : undefined,
+    roundHeader:
+      typeof walksCfg.roundHeader === "string"
+        ? resolveConfigPath(walksCfg.roundHeader, effectiveRoot, cwd)
+        : undefined,
+    maxStepsPerWalk: readPositiveInt(walksCfg.maxStepsPerWalk),
+    maxActionsPerStep: readPositiveInt(walksCfg.maxActionsPerStep),
+    maxWindowsPerAction: readPositiveInt(walksCfg.maxWindowsPerAction),
     linkCommand:
       typeof walksCfg.linkCommand === "string"
         ? walksCfg.linkCommand
@@ -86,6 +99,16 @@ export function countWords(text: string): number {
     .trim();
   if (!cleaned) return 0;
   return cleaned.split(/\s+/).length;
+}
+
+export function extractAllWindowIds(text: string): string[] {
+  const matches = new Set<string>();
+  const regex = /\bwindow\s+([A-Za-z0-9_-]+)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    matches.add(match[1].toUpperCase());
+  }
+  return [...matches];
 }
 
 export function extractWindowId(personEntry: string): string | undefined {
@@ -124,6 +147,32 @@ function splitPersonsLine(raw: string): string[] {
   const tail = current.trim().replace(/\.$/, "").trim();
   if (tail) items.push(tail);
   return items;
+}
+
+function validateMarkdownTableColumns(markdown: string): SetupTableRowIssue[] {
+  const issues: SetupTableRowIssue[] = [];
+  const rawLines = markdown.split(/\r?\n/);
+  let expectedCols: number | null = null;
+  for (let i = 0; i < rawLines.length; i++) {
+    const trimmed = rawLines[i].trim();
+    if (trimmed.startsWith("|")) {
+      const cells = trimmed
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|");
+      if (expectedCols === null) {
+        expectedCols = cells.length;
+      } else if (cells.length !== expectedCols) {
+        issues.push({
+          line: i + 1,
+          message: `Table row has ${cells.length} column(s), expected ${expectedCols}`,
+        });
+      }
+    } else {
+      expectedCols = null;
+    }
+  }
+  return issues;
 }
 
 export function parseSetupMarkdown(
@@ -181,27 +230,7 @@ export function parseSetupMarkdown(
   }
 
   // Validate each contiguous Markdown table against its own header column count
-  const rawLines = markdown.split(/\r?\n/);
-  let expectedCols: number | null = null;
-  for (let i = 0; i < rawLines.length; i++) {
-    const trimmed = rawLines[i].trim();
-    if (trimmed.startsWith("|")) {
-      const cells = trimmed
-        .replace(/^\|/, "")
-        .replace(/\|$/, "")
-        .split("|");
-      if (expectedCols === null) {
-        expectedCols = cells.length;
-      } else if (cells.length !== expectedCols) {
-        issues.push({
-          line: i + 1,
-          message: `Setup table row has ${cells.length} column(s), expected ${expectedCols}`,
-        });
-      }
-    } else {
-      expectedCols = null;
-    }
-  }
+  issues.push(...validateMarkdownTableColumns(markdown));
 
   if (roleIdx === -1 || windowIdx === -1) {
     return { people, issues };
@@ -337,6 +366,12 @@ export function parsePhaseMarkdown(
       continue;
     }
 
+    // Any non-walk H1/H2 heading (e.g. "## Changes") or horizontal rule ends the current walk and its gate block
+    if (/^#{1,2}\s+/.test(trimmed) || /^---+\s*$/.test(trimmed)) {
+      flushWalk();
+      continue;
+    }
+
     const personsMatch = /^\*\*Persons:\*\*\s*(.+)$/i.exec(trimmed);
     if (personsMatch) {
       inGate = false;
@@ -371,12 +406,16 @@ export function parsePhaseMarkdown(
     }
 
     if (inGate) {
-      if (trimmed.length > 0 && !trimmed.startsWith("#")) {
+      if (trimmed.startsWith("#")) {
+        inGate = false;
+      } else if (trimmed.length > 0) {
         currentWalk.gate = currentWalk.gate
           ? `${currentWalk.gate}\n${trimmed}`
           : trimmed;
+        continue;
+      } else {
+        continue;
       }
-      continue;
     }
 
     // Top-level step: e.g. `1. **Invite.**`
@@ -412,6 +451,8 @@ export function parsePhaseMarkdown(
 
   flushWalk();
 
+  const tableIssues = validateMarkdownTableColumns(markdown);
+
   return {
     phase: {
       phase: phaseNumber,
@@ -419,6 +460,7 @@ export function parsePhaseMarkdown(
       filePath,
       declaredWalks,
       ...(phaseLeaves ? { leaves: phaseLeaves } : {}),
+      ...(tableIssues.length > 0 ? { tableIssues } : {}),
     },
     walks,
   };
@@ -537,6 +579,8 @@ export function lintWalks(
   const maxProceduralWords = options.maxProceduralWords ?? 20;
   const maxStepsPerWalk = options.maxStepsPerWalk ?? 10;
   const maxConcurrentWindows = options.maxConcurrentWindows ?? 2;
+  const maxActionsPerStep = options.maxActionsPerStep ?? 10;
+  const maxWindowsPerAction = options.maxWindowsPerAction ?? 2;
 
   const diagnostics: LintDiagnostic[] = [];
 
@@ -552,8 +596,19 @@ export function lintWalks(
     }
   }
 
-  // 2. Phase declared walks vs actual walks
+  // 2. Phase declared walks vs actual walks & phase table column integrity
   for (const phase of parsed.phases) {
+    if (phase.tableIssues) {
+      for (const issue of phase.tableIssues) {
+        diagnostics.push({
+          severity: "error",
+          rule: "table-column-count",
+          message: issue.message,
+          filePath: phase.filePath,
+          line: issue.line,
+        });
+      }
+    }
     if (phase.declaredWalks.length > 0) {
       const actualIds = new Set(
         parsed.walks
@@ -705,6 +760,15 @@ export function lintWalks(
           walkId: walk.id,
           stepNumber: step.stepNumber,
         });
+      } else if (step.actions.length > maxActionsPerStep) {
+        diagnostics.push({
+          severity: "error",
+          rule: "max-actions",
+          message: `Walk ${walk.id} step ${step.stepNumber} has ${step.actions.length} actions, max allowed is ${maxActionsPerStep}`,
+          filePath: walk.filePath,
+          walkId: walk.id,
+          stepNumber: step.stepNumber,
+        });
       }
 
       for (const action of step.actions) {
@@ -714,6 +778,17 @@ export function lintWalks(
             severity: "error",
             rule: "action-word-limit",
             message: `Walk ${walk.id} step ${step.stepNumber} action has ${words} words (max ${maxProceduralWords}): "${action}"`,
+            filePath: walk.filePath,
+            walkId: walk.id,
+            stepNumber: step.stepNumber,
+          });
+        }
+        const actionWindows = extractAllWindowIds(action);
+        if (actionWindows.length > maxWindowsPerAction) {
+          diagnostics.push({
+            severity: "error",
+            rule: "max-action-windows",
+            message: `Walk ${walk.id} step ${step.stepNumber} action references ${actionWindows.length} windows (${actionWindows.join(", ")}), max allowed is ${maxWindowsPerAction}`,
             filePath: walk.filePath,
             walkId: walk.id,
             stepNumber: step.stepNumber,

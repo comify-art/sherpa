@@ -6,6 +6,9 @@
     "setup": "./samples/v2-modern-portal/walks/setup.md",
     "roundsDir": "./samples/v2-modern-portal/walks/rounds",
     "testsDir": "./samples/v2-modern-portal/tests",
+    "maxStepsPerWalk": 10,
+    "maxActionsPerStep": 10,
+    "maxWindowsPerAction": 2,
     "environments": {
       "local": {
         "app": "http://localhost:5473"

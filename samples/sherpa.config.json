@@ -4,6 +4,9 @@
     "dir": "./samples/walks",
     "setup": "./samples/walks/setup.md",
     "roundsDir": "./samples/walks/rounds",
+    "maxStepsPerWalk": 10,
+    "maxActionsPerStep": 10,
+    "maxWindowsPerAction": 2,
     "linkCommand": "echo https://example.test/magic-link?role=",
     "environments": {
       "local": {

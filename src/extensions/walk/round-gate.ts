@@ -28,22 +28,25 @@ export function renderRoundLogMarkdown(options: {
   project?: string;
   startedAt: string;
   parsed: WalkParseResult;
+  header?: string;
 }): string {
-  const { round, env, project, startedAt, parsed } = options;
+  const { round, env, project, startedAt, parsed, header } = options;
   const timeZone = getLocalTimeZone();
   const startedDisplay = startedAt.includes("(")
     ? startedAt
     : `${startedAt} (${timeZone})`;
   const walkIds = parsed.walks.map((w) => w.id);
-  const lines: string[] = [
-    `# Walk Round ${round} (${env})`,
-    "",
-    `- **Project:** ${project ?? "default"}`,
-    `- **Environment:** ${env}`,
-    `- **Started:** ${startedDisplay}`,
-    `- **Walks:** ${walkIds.join(", ") || "none"}`,
-    "",
-  ];
+  const lines: string[] = header
+    ? [header.trimEnd(), ""]
+    : [
+        `# Walk Round ${round} (${env})`,
+        "",
+        `- **Project:** ${project ?? "default"}`,
+        `- **Environment:** ${env}`,
+        `- **Started:** ${startedDisplay}`,
+        `- **Walks:** ${walkIds.join(", ") || "none"}`,
+        "",
+      ];
 
   for (const walk of parsed.walks) {
     lines.push(`## ${walk.id} — ${walk.title}`);
@@ -67,6 +70,18 @@ export function renderRoundLogMarkdown(options: {
   return lines.join("\n");
 }
 
+const WALKS_START_MARKER = "<!-- sherpa:walks:start -->";
+
+function extractPreservedHeader(filePath: string): string | undefined {
+  if (!fs.existsSync(filePath)) return undefined;
+  const existing = fs.readFileSync(filePath, "utf8");
+  const markerIdx = existing.indexOf(WALKS_START_MARKER);
+  if (markerIdx >= 0) {
+    return existing.slice(0, markerIdx + WALKS_START_MARKER.length);
+  }
+  return undefined;
+}
+
 export function initRound(options: {
   round: number;
   env: string;
@@ -74,16 +89,19 @@ export function initRound(options: {
   project?: string;
   baseDir: string;
   roundsDir: string;
+  filePath?: string;
+  header?: string;
   parsed: WalkParseResult;
   dryRun: boolean;
   startedAt?: string;
 }): RoundInitResult {
   const subject = options.subject ?? "walk";
   const startedAt = options.startedAt ?? formatLocalTimestamp();
-  const filePath = path.resolve(
-    options.roundsDir,
-    `${subject}-round-${options.round}.md`
-  );
+  const filePath = options.filePath
+    ? path.resolve(options.filePath)
+    : path.resolve(options.roundsDir, `${subject}-round-${options.round}.md`);
+
+  const header = options.header ?? extractPreservedHeader(filePath);
 
   const content = renderRoundLogMarkdown({
     round: options.round,
@@ -92,6 +110,7 @@ export function initRound(options: {
     project: options.project,
     startedAt,
     parsed: options.parsed,
+    header,
   });
 
   const walkIds = options.parsed.walks.map((w) => w.id);
@@ -247,6 +266,8 @@ export interface RoundRecordResult {
   passCount: number;
   failCount: number;
   skipCount: number;
+  openCount: number;
+  openSteps: string[];
   verdicts: StepVerdict[];
   findings: ParsedRoundFinding[];
   dryRun: boolean;
@@ -255,10 +276,12 @@ export interface RoundRecordResult {
 export function parseRoundLogMarkdown(markdown: string): {
   verdicts: StepVerdict[];
   findings: ParsedRoundFinding[];
+  openSteps: string[];
 } {
   const lines = markdown.split(/\r?\n/);
   const verdicts: StepVerdict[] = [];
   const findings: ParsedRoundFinding[] = [];
+  const openSteps: string[] = [];
   let inFindings = false;
 
   for (const line of lines) {
@@ -302,6 +325,9 @@ export function parseRoundLogMarkdown(markdown: string): {
       const rest = stepMatch[3] ?? "";
       const findingMatch = /\b(R\d+-F\d+)\b/.exec(rest);
       const isSkip = /\bSKIP\b/i.test(rest);
+      if (!checked && !isSkip && !findingMatch) {
+        openSteps.push(stepId);
+      }
       verdicts.push({
         stepId,
         status: isSkip ? "SKIP" : checked ? "PASS" : "FAIL",
@@ -314,20 +340,35 @@ export function parseRoundLogMarkdown(markdown: string): {
   for (const f of findings) {
     findingByStep.set(f.stepId, f);
   }
+  const openSet = new Set(openSteps);
   for (const v of verdicts) {
     const f = findingByStep.get(v.stepId);
     if (f) {
       if (!v.findingId) v.findingId = f.id;
       if (!v.observed) v.observed = f.observed;
+      openSet.delete(v.stepId);
     }
   }
 
-  return { verdicts, findings };
+  return { verdicts, findings, openSteps: [...openSet] };
+}
+
+function inferRoundMetaFromLog(markdown: string, fallbackEnv = "local"): {
+  env: string;
+  startedAt: string;
+} {
+  const envMatch = /^-\s+\*\*Environment:\*\*\s*(.+)$/im.exec(markdown);
+  const startedMatch = /^-\s+\*\*Started:\*\*\s*(.+)$/im.exec(markdown);
+  return {
+    env: envMatch ? envMatch[1].trim() : fallbackEnv,
+    startedAt: startedMatch ? startedMatch[1].trim() : formatLocalTimestamp(),
+  };
 }
 
 export function recordRoundFromLog(options: {
   round: number;
   subject?: string;
+  env?: string;
   baseDir: string;
   filePath: string;
   dryRun: boolean;
@@ -342,10 +383,26 @@ export function recordRoundFromLog(options: {
   }
 
   const markdown = fs.readFileSync(options.filePath, "utf8");
-  const { verdicts, findings } = parseRoundLogMarkdown(markdown);
+  const { verdicts, findings, openSteps } = parseRoundLogMarkdown(markdown);
 
   if (!options.dryRun) {
     const store = new SherpaStore(options.baseDir);
+    const hasRound = store
+      .listRounds(subject)
+      .some((r) => r.round === options.round);
+    if (!hasRound) {
+      const inferred = inferRoundMetaFromLog(markdown, options.env ?? "local");
+      const walkIds = [
+        ...new Set(verdicts.map((v) => v.stepId.split(".")[0]).filter(Boolean)),
+      ];
+      store.recordRoundStart({
+        round: options.round,
+        subject,
+        env: inferred.env,
+        walkIds,
+        startedAt: inferred.startedAt,
+      });
+    }
     store.recordVerdicts(options.round, verdicts, subject);
     const existingIds = new Set(
       store.listFindings(options.round).map((f) => f.id)
@@ -370,6 +427,8 @@ export function recordRoundFromLog(options: {
     passCount: verdicts.filter((v) => v.status === "PASS").length,
     failCount: verdicts.filter((v) => v.status === "FAIL").length,
     skipCount: verdicts.filter((v) => v.status === "SKIP").length,
+    openCount: openSteps.length,
+    openSteps,
     verdicts,
     findings,
     dryRun: options.dryRun,
@@ -399,6 +458,7 @@ export function getRoundReport(options: {
   baseDir: string;
   round?: number;
   subject?: string;
+  summary?: boolean;
 }): RoundReportResult {
   const subject = options.subject ?? "walk";
   const store = new SherpaStore(options.baseDir);
@@ -439,7 +499,7 @@ export function getRoundReport(options: {
       skipCount: verdicts.filter((v) => v.status === "SKIP").length,
       totalSteps: verdicts.length,
       findings,
-      ...(options.round !== undefined ? { verdicts } : {}),
+      ...(options.round !== undefined && !options.summary ? { verdicts } : {}),
     };
   });
 

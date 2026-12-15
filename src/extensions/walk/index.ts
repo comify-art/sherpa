@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import type { Command } from "commander";
 import {
@@ -104,6 +105,9 @@ export const walkExtension: SherpaExtension = {
         });
         const lintResult: WalkLintResult = lintWalks(parsed, {
           maxProceduralWords: getMaxProceduralWords(ctx),
+          maxStepsPerWalk: walksCfg.maxStepsPerWalk,
+          maxActionsPerStep: walksCfg.maxActionsPerStep,
+          maxWindowsPerAction: walksCfg.maxWindowsPerAction,
         });
 
         emitOutput(ctx, lintResult, (data) => {
@@ -140,7 +144,9 @@ export const roundExtension: SherpaExtension = {
       "Generate round Markdown log and record round start in store"
     )
       .requiredOption("--round <n>", "Round number (positive integer)")
-      .action((opts: { round: string }) => {
+      .option("--file <path>", "Output path for round Markdown log")
+      .option("--header <path>", "Path to Markdown header file to prepend")
+      .action((opts: { round: string; file?: string; header?: string }) => {
         const roundNum = Number(opts.round);
         if (!Number.isInteger(roundNum) || roundNum <= 0) {
           throw new SherpaError(
@@ -161,12 +167,29 @@ export const roundExtension: SherpaExtension = {
         const project =
           typeof ctx.config.project === "string" ? ctx.config.project : undefined;
 
+        const headerPath = opts.header
+          ? path.resolve(ctx.cwd, opts.header)
+          : walksCfg.roundHeader;
+        let header: string | undefined;
+        if (headerPath) {
+          if (!fs.existsSync(headerPath)) {
+            throw new SherpaError(
+              `Header file not found: ${headerPath}`,
+              ExitCode.NOT_FOUND,
+              "HEADER_FILE_NOT_FOUND"
+            );
+          }
+          header = fs.readFileSync(headerPath, "utf8");
+        }
+
         const result = initRound({
           round: roundNum,
           env,
           project,
           baseDir: ctx.baseDir,
           roundsDir,
+          filePath: opts.file ? path.resolve(ctx.cwd, opts.file) : undefined,
+          header,
           parsed,
           dryRun: ctx.dryRun,
         });
@@ -204,6 +227,7 @@ export const roundExtension: SherpaExtension = {
 
         const result = recordRoundFromLog({
           round: roundNum,
+          env: ctx.env,
           baseDir: ctx.baseDir,
           filePath,
           dryRun: ctx.dryRun,
@@ -211,7 +235,11 @@ export const roundExtension: SherpaExtension = {
 
         emitOutput(ctx, result, (data) => {
           const prefix = data.dryRun ? "[dry-run] Would record" : "Recorded";
-          return `${prefix} round ${data.round} from ${data.filePath}: ${data.passCount} PASS, ${data.failCount} FAIL, ${data.skipCount} SKIP, ${data.findings.length} finding(s).`;
+          const openNote =
+            data.openCount > 0
+              ? `, ${data.openCount} open (${data.openSteps.join(", ")})`
+              : "";
+          return `${prefix} round ${data.round} from ${data.filePath}: ${data.passCount} PASS, ${data.failCount} FAIL, ${data.skipCount} SKIP, ${data.findings.length} finding(s)${openNote}.`;
         });
       });
 
@@ -221,7 +249,8 @@ export const roundExtension: SherpaExtension = {
       "Show per-round pass/fail/finding summary from .sherpa/"
     )
       .option("--round <n>", "Show detailed step verdicts for a single round")
-      .action((opts: { round?: string }) => {
+      .option("--summary", "Omit per-step verdict lines when --round is specified")
+      .action((opts: { round?: string; summary?: boolean }) => {
         let roundNum: number | undefined;
         if (opts.round !== undefined) {
           roundNum = Number(opts.round);
@@ -237,6 +266,7 @@ export const roundExtension: SherpaExtension = {
         const result = getRoundReport({
           baseDir: ctx.baseDir,
           round: roundNum,
+          summary: opts.summary,
         });
 
         emitOutput(ctx, result, (data) => {

@@ -47,8 +47,10 @@ A lightweight embedded database (e.g., SQLite via `node:sqlite` or `better-sqlit
 | Subject | Heading | Command | Purpose |
 |---|---|---|---|
 | `walk` | **View** | `sherpa walk parse [--phase <p>]` | Export structured `Walk[]` and `PersonRole[]` (`--format json`) |
-| `walk` | **View** | `sherpa walk lint` | Enforce walk structure: metadata (`Persons`, `Needs`, `Leaves`), step/action/word limits, at most 2 concurrent browser windows, `Expect` per step, `Gate` match, cross-phase uniqueness, table integrity |
-| `round` | **Author** | `sherpa round init --round <n> --env <e>` | Generate `rounds/<subject>-round-<n>.md` from phase files and record round start in store |
+| `walk` | **View** | `sherpa walk lint` | Enforce walk structure: metadata (`Persons`, `Needs`, `Leaves`), configurable `walks.maxStepsPerWalk` (10), `walks.maxActionsPerStep` (10), `walks.maxWindowsPerAction` (2), word limits, at most 2 concurrent browser windows, `Expect` per step, `Gate` match, cross-phase uniqueness, table column integrity |
+| `round` | **Author** | `sherpa round init --round <n> --env <e> [--file <p>] [--header <p>]` | Generate round Markdown log (preserving `<!-- sherpa:walks:start -->` headers) and record round start in store |
+| `round` | **Author** | `sherpa round record --round <n> [--file <p>]` | Ingest verdicts, findings, and open steps (`openCount` / `openSteps`), auto-creating the round start if absent |
+| `round` | **Report** | `sherpa round report [--round <n>] [--summary]` | Print per-round summary (with optional `--summary` to omit per-step verdict lines) |
 | `gate` | **Report** | `sherpa gate coverage` | Cross-check `W<n>.<s>` gates against `@W<n>.<s>` Playwright tags and scripted-check maps |
 | `gate` | **Report** | `sherpa gate stable` | List gates eligible for deterministic automation (2+ clean rounds, no visual-only judgment) |
 | `eval` | **Report** | `sherpa eval run --baseline <round>` | Compare agent `StepVerdict[]` against prior round verdicts and fault-injected builds |
